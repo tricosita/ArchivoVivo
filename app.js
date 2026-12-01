@@ -11,6 +11,8 @@
   const SITE_SHARE_TITLE = 'Archivo Vivo UNPi — Noche de las Universidades';
   const SITE_SHARE_TEXT =
     'Mirá y sumá tus fotos y videos de la Noche de las Universidades y la 1° camada de recibidos de la UNPi 👇';
+  const DEFAULT_CARD_DESCRIPTION =
+    'Registro colectivo de la Noche de las Universidades y la 1° camada de recibidos de la UNPi 📸✨';
 
   const VISIT_STORAGE_KEY = 'unpi_visited';
   const LIKED_URLS_STORAGE_KEY = 'unpi_liked_urls';
@@ -166,143 +168,35 @@
   }
 
   /**
-   * Mapea encabezados del Sheet tolerando variaciones y saltos de línea.
-   * Excluye explícitamente correo electrónico y buzón privado de moderación.
+   * Mapea las columnas reales del Sheet por índice fijo (base 0) e identifica
+   * dinámicamente Likes y Copias por el nombre exacto de su encabezado en la fila 0.
+   * Las columnas privadas B (1: correo) y G (6: buzón libre) quedan excluidas por completo.
    */
   function mapColumns(headers) {
-    const normalizedHeaders = headers.map((h) => normalizeText(h));
-    const map = {
-      timestamp: -1,
-      author: -1,
-      driveUrl: -1,
-      moments: -1,
-      description: -1,
-      coverUrl: -1,
-      status: -1,
-      likes: -1,
-      copies: -1
+    const normalizedHeaders = Array.isArray(headers) ? headers.map((h) => normalizeText(h)) : [];
+    const findExactHeaderIndex = (targetName) =>
+      normalizedHeaders.findIndex((norm) => norm === targetName);
+
+    return {
+      timestamp: 0, // Columna A
+      author: 2, // Columna C
+      driveUrl: 3, // Columna D
+      moments: 4, // Columna E
+      coverUrl: 5, // Columna F
+      description: 7, // Columna H
+      status: 8, // Columna I
+      likes: findExactHeaderIndex('likes'),
+      copies: findExactHeaderIndex('copias')
     };
+  }
 
-    const isPrivateOrEmail = (norm) =>
-      norm.includes('correo') ||
-      norm.includes('email') ||
-      norm.includes('e-mail') ||
-      norm.includes('buzon') ||
-      norm.includes('no se publica') ||
-      norm.includes('moderacion') ||
-      norm.includes('privad');
-
-    normalizedHeaders.forEach((norm, idx) => {
-      if (isPrivateOrEmail(norm)) {
-        return;
-      }
-
-      if (
-        map.timestamp === -1 &&
-        (norm.includes('marca temporal') || norm.includes('timestamp') || norm === 'fecha')
-      ) {
-        map.timestamp = idx;
-        return;
-      }
-
-      if (
-        map.status === -1 &&
-        (norm === 'estado' || norm.includes('estado') || norm === 'status' || norm.includes('aprobado'))
-      ) {
-        map.status = idx;
-        return;
-      }
-
-      if (
-        map.author === -1 &&
-        (norm.includes('nombre') ||
-          norm.includes('apodo') ||
-          norm.includes('instagram') ||
-          norm.includes('credito') ||
-          norm.includes('autor'))
-      ) {
-        map.author = idx;
-        return;
-      }
-
-      if (
-        map.coverUrl === -1 &&
-        (norm.includes('foto') ||
-          norm.includes('portada') ||
-          norm.includes('vista previa') ||
-          norm.includes('destacada') ||
-          norm.includes('imagen'))
-      ) {
-        map.coverUrl = idx;
-        return;
-      }
-
-      if (
-        map.driveUrl === -1 &&
-        (norm.includes('carpeta') || norm.includes('google drive') || norm.includes('drive'))
-      ) {
-        map.driveUrl = idx;
-        return;
-      }
-
-      if (
-        map.moments === -1 &&
-        (norm.includes('momento') || norm.includes('etiqueta') || norm.includes('categoria'))
-      ) {
-        map.moments = idx;
-        return;
-      }
-
-      if (
-        map.likes === -1 &&
-        (norm === 'likes' || norm === 'like' || norm.startsWith('likes') || norm.includes('corazon') || norm.includes('me gusta'))
-      ) {
-        map.likes = idx;
-        return;
-      }
-
-      if (
-        map.copies === -1 &&
-        (norm === 'copias' || norm === 'copies' || norm.startsWith('copias') || norm.includes('compartid'))
-      ) {
-        map.copies = idx;
-        return;
-      }
-
-      if (
-        map.description === -1 &&
-        (norm.includes('descripcion') ||
-          norm.includes('describi') ||
-          norm.includes('registraste') ||
-          norm.includes('resena') ||
-          norm.includes('detalle'))
-      ) {
-        map.description = idx;
-      }
-    });
-
-    // Respaldo posicional seguro sólo si no se reconoció ningún encabezado clave,
-    // excluyendo siempre correo, buzón privado e índices ya asignados.
-    const hasRecognizedHeaders =
-      map.author !== -1 || map.driveUrl !== -1 || map.moments !== -1 || map.status !== -1;
-
-    if (!hasRecognizedHeaders) {
-      const used = new Set(Object.values(map).filter((idx) => idx !== -1));
-      const safeCandidates = normalizedHeaders
-        .map((norm, idx) => ({ norm, idx }))
-        .filter(({ norm, idx }) => !isPrivateOrEmail(norm) && !used.has(idx))
-        .map(({ idx }) => idx);
-
-      const assignNext = (current) => (current !== -1 ? current : safeCandidates.shift() ?? -1);
-      map.timestamp = assignNext(map.timestamp);
-      map.author = assignNext(map.author);
-      map.driveUrl = assignNext(map.driveUrl);
-      map.moments = assignNext(map.moments);
-      map.description = assignNext(map.description);
-      map.coverUrl = assignNext(map.coverUrl);
-    }
-
-    return map;
+  /**
+   * Moderación reactiva: se muestran las filas cuya Columna I (Estado)
+   * esté vacía o diga "OK" (case-insensitive). Cualquier otro valor oculta la fila.
+   */
+  function isRowVisibleByStatus(rawStatus) {
+    const normalized = String(rawStatus || '').trim().toUpperCase();
+    return normalized === '' || normalized === 'OK';
   }
 
   /**
@@ -424,28 +318,24 @@
   }
 
   /**
-   * Procesa el CSV completo: filtra filas con Estado === "OK" (case-insensitive)
-   * y determina si corresponde mostrar el modo curaduría con tarjetas de muestra.
+   * Procesa el CSV completo con moderación reactiva:
+   * muestra filas donde Columna I (Estado) está vacía o dice "OK" (case-insensitive)
+   * y oculta las marcadas como "Pendiente", "Baja", "Oculto", etc.
    */
   function buildArchiveFromCsv(csvText) {
     const rows = parseCSV(csvText);
-    if (rows.length === 0) {
+    if (rows.length <= 1) {
       return { isCurationMode: true, items: DEMO_CARDS.slice() };
     }
 
     const headers = rows[0];
     const colMap = mapColumns(headers);
     const dataRows = rows.slice(1);
-
-    if (colMap.status === -1 || dataRows.length === 0) {
-      return { isCurationMode: true, items: DEMO_CARDS.slice() };
-    }
-
     const approvedItems = [];
 
     dataRows.forEach((row, idx) => {
-      const statusRaw = colMap.status >= 0 ? String(row[colMap.status] || '').trim().toUpperCase() : '';
-      if (statusRaw !== 'OK') return;
+      const statusRaw = colMap.status >= 0 ? row[colMap.status] : '';
+      if (!isRowVisibleByStatus(statusRaw)) return;
 
       const driveUrl = sanitizeHttpUrl(colMap.driveUrl >= 0 ? row[colMap.driveUrl] : '');
       if (!driveUrl) return;
@@ -465,9 +355,7 @@
         author,
         driveUrl,
         moments,
-        description:
-          description ||
-          'Carpeta compartida por la comunidad UNPi para preservar los recuerdos de la jornada.',
+        description: description || DEFAULT_CARD_DESCRIPTION,
         thumbnailUrl,
         likes,
         copies,
@@ -1206,9 +1094,11 @@
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
       APPS_SCRIPT_URL,
+      DEFAULT_CARD_DESCRIPTION,
       normalizeText,
       parseCSV,
       mapColumns,
+      isRowVisibleByStatus,
       sanitizeHttpUrl,
       parseNonNegativeInt,
       extractDriveFileId,
