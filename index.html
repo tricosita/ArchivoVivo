@@ -65,6 +65,21 @@
         Una vidriera abierta hecha entre estudiantes para guardar lo que vivimos:
         abrazos, recitales, aulas encendidas y la emoción de nuestra primera cohorte de egresadxs.
       </p>
+
+      <div class="masthead__actions">
+        <button type="button" id="share-site-btn" class="btn btn--secondary masthead-btn">
+          Compartir web ↗
+        </button>
+        <button
+          type="button"
+          id="open-guide-btn"
+          class="btn btn--guide masthead-btn"
+          aria-haspopup="dialog"
+          aria-controls="upload-guide-dialog"
+        >
+          ¿Cómo subo mi carpeta en 30 seg? 💡
+        </button>
+      </div>
     </header>
 
     <!-- Barra de exploración y filtros instantáneos -->
@@ -74,31 +89,42 @@
           CONECTANDO CON EL ARCHIVO...
         </p>
 
-        <div class="search-wrap">
-          <label class="visually-hidden" for="search-input">
-            Buscar por nombre, usuario o descripción
-          </label>
-          <svg class="search-wrap__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true">
-            <circle cx="11" cy="11" r="7"></circle>
-            <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
-          </svg>
-          <input
-            id="search-input"
-            class="search-input"
-            type="search"
-            placeholder="Buscar por autor, @usuario o momento..."
-            autocomplete="off"
-            spellcheck="false"
-          >
-          <button
-            id="search-clear"
-            class="search-clear"
-            type="button"
-            aria-label="Limpiar búsqueda"
-            hidden
-          >
-            ×
-          </button>
+        <div class="controls__tools">
+          <div class="sort-switch" role="group" aria-label="Ordenar carpetas">
+            <button type="button" class="sort-btn" data-sort="recent" aria-pressed="true">
+              Más recientes
+            </button>
+            <button type="button" class="sort-btn" data-sort="likes" aria-pressed="false">
+              Más queridos ♥
+            </button>
+          </div>
+
+          <div class="search-wrap">
+            <label class="visually-hidden" for="search-input">
+              Buscar por nombre, usuario o descripción
+            </label>
+            <svg class="search-wrap__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+            </svg>
+            <input
+              id="search-input"
+              class="search-input"
+              type="search"
+              placeholder="Buscar por autor, @usuario o momento..."
+              autocomplete="off"
+              spellcheck="false"
+            >
+            <button
+              id="search-clear"
+              class="search-clear"
+              type="button"
+              aria-label="Limpiar búsqueda"
+              hidden
+            >
+              ×
+            </button>
+          </div>
         </div>
       </div>
 
@@ -180,5 +206,79 @@
       </p>
     </footer>
   </div>
+
+  <!-- Instructivo amable en 3 pasos estilo ficha fanzine -->
+  <dialog id="upload-guide-dialog" class="guide-dialog" aria-labelledby="guide-dialog-title">
+    <div class="guide-dialog__inner">
+      <header class="guide-dialog__header">
+        <div>
+          <span class="guide-dialog__stamp">GUÍA RÁPIDA • 30 SEG</span>
+          <h2 id="guide-dialog-title" class="guide-dialog__title">
+            ¿Cómo subo mi carpeta desde el celu?
+          </h2>
+        </div>
+        <button
+          type="button"
+          id="close-guide-btn"
+          class="guide-dialog__close"
+          aria-label="Cerrar instructivo"
+        >
+          ×
+        </button>
+      </header>
+
+      <div class="guide-dialog__body">
+        <ol class="guide-steps">
+          <li class="guide-step">
+            <span class="guide-step__num guide-step__num--emerald" aria-hidden="true">01</span>
+            <div class="guide-step__content">
+              <h3 class="guide-step__heading">Paso 1: Creá la carpeta</h3>
+              <p class="guide-step__text">
+                Abrí la app de <strong>Google Drive</strong>, tocá <strong>+</strong> &gt;
+                <strong>Carpeta</strong> y subí tus fotos o videos del evento.
+              </p>
+            </div>
+          </li>
+
+          <li class="guide-step">
+            <span class="guide-step__num guide-step__num--tangerine" aria-hidden="true">02</span>
+            <div class="guide-step__content">
+              <h3 class="guide-step__heading">Paso 2: Hacela visible</h3>
+              <p class="guide-step__text">
+                Tocá los tres puntitos (<strong>⋮</strong>) de tu carpeta &gt;
+                <strong>Administrar acceso</strong> y cambialo de "Restringido" a
+                <strong>"Cualquier persona con el enlace"</strong> (Lector).
+              </p>
+              <p class="guide-tip">
+                💡 Si no hacés este paso, nadie va a poder ver tus fotos.
+              </p>
+            </div>
+          </li>
+
+          <li class="guide-step">
+            <span class="guide-step__num guide-step__num--electric" aria-hidden="true">03</span>
+            <div class="guide-step__content">
+              <h3 class="guide-step__heading">Paso 3: Pegá el link acá</h3>
+              <p class="guide-step__text">
+                Copiá el enlace de la carpeta y pegalo en el botón
+                <strong>+ Sumar mi carpeta</strong>.
+              </p>
+            </div>
+          </li>
+        </ol>
+
+        <div class="guide-dialog__footer">
+          <a
+            class="btn btn--cta-form"
+            href="https://forms.gle/NtkVRGHhhLXMQtRU7"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            + Sumar mi carpeta ahora ↗
+          </a>
+        </div>
+      </div>
+    </div>
+  </dialog>
 </body>
 </html>

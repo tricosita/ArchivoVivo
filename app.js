@@ -7,6 +7,11 @@
   const APPS_SCRIPT_URL =
     'https://script.google.com/macros/s/AKfycbymDiR4u6j482fo9AQbcTntLARflPnpUy3TrRK3uPtIoVXVg77ClBV_5G063zJoqeo/exec';
 
+  const SITE_SHARE_URL = 'https://tricosita.github.io/ArchivoVivo/';
+  const SITE_SHARE_TITLE = 'Archivo Vivo UNPi — Noche de las Universidades';
+  const SITE_SHARE_TEXT =
+    'Mirá y sumá tus fotos y videos de la Noche de las Universidades y la 1° camada de recibidos de la UNPi 👇';
+
   const VISIT_STORAGE_KEY = 'unpi_visited';
   const LIKED_URLS_STORAGE_KEY = 'unpi_liked_urls';
 
@@ -55,6 +60,7 @@
       thumbnailUrl: null,
       likes: 12,
       copies: 4,
+      arrivalOrder: 0,
       isDemo: true
     },
     {
@@ -71,6 +77,7 @@
       thumbnailUrl: null,
       likes: 8,
       copies: 2,
+      arrivalOrder: 1,
       isDemo: true
     },
     {
@@ -87,6 +94,7 @@
       thumbnailUrl: null,
       likes: 5,
       copies: 1,
+      arrivalOrder: 2,
       isDemo: true
     }
   ];
@@ -463,6 +471,7 @@
         thumbnailUrl,
         likes,
         copies,
+        arrivalOrder: idx,
         isDemo: false
       });
     });
@@ -472,6 +481,25 @@
     }
 
     return { isCurationMode: false, items: approvedItems };
+  }
+
+  /**
+   * Ordena una copia de las tarjetas por "Más recientes" (últimas del Sheet primero)
+   * o "Más queridos ♥" (mayor cantidad de Likes primero, desempatando por más recientes).
+   */
+  function sortItems(items, sortBy) {
+    const list = Array.isArray(items) ? items.slice() : [];
+    const getOrder = (entry) => (typeof entry.arrivalOrder === 'number' ? entry.arrivalOrder : 0);
+
+    if (sortBy === 'likes') {
+      return list.sort((a, b) => {
+        const diffLikes = (b.likes || 0) - (a.likes || 0);
+        if (diffLikes !== 0) return diffLikes;
+        return getOrder(b) - getOrder(a);
+      });
+    }
+
+    return list.sort((a, b) => getOrder(b) - getOrder(a));
   }
 
   /**
@@ -628,7 +656,8 @@
 
     const indexTag = document.createElement('span');
     indexTag.className = 'cover-graphic__index';
-    const paddedIndex = String(index + 1).padStart(2, '0');
+    const recordNumber = (typeof item.arrivalOrder === 'number' ? item.arrivalOrder : index) + 1;
+    const paddedIndex = String(recordNumber).padStart(2, '0');
     indexTag.textContent = 'REGISTRO N° ' + paddedIndex;
     topRow.appendChild(indexTag);
 
@@ -834,6 +863,7 @@
       allItems: [],
       likedUrls: readLikedUrls(),
       activeFilter: 'all',
+      sortBy: 'recent',
       searchQuery: '',
       isCurationMode: false,
       hasError: false
@@ -847,6 +877,11 @@
     const searchClearEl = document.getElementById('search-clear');
     const resetFiltersBtn = document.getElementById('reset-filters-btn');
     const filterButtons = Array.from(document.querySelectorAll('.filter-pill'));
+    const sortButtons = Array.from(document.querySelectorAll('.sort-btn'));
+    const shareSiteBtn = document.getElementById('share-site-btn');
+    const openGuideBtn = document.getElementById('open-guide-btn');
+    const closeGuideBtn = document.getElementById('close-guide-btn');
+    const guideDialog = document.getElementById('upload-guide-dialog');
 
     function renderBanner() {
       bannerEl.className = 'status-banner';
@@ -922,7 +957,7 @@
     function getFilteredItems() {
       const normalizedQuery = normalizeText(state.searchQuery);
 
-      return state.allItems.filter((item) => {
+      const filtered = state.allItems.filter((item) => {
         const matchesFilter =
           state.activeFilter === 'all' ||
           item.moments.some((moment) => moment.key === state.activeFilter);
@@ -935,6 +970,8 @@
         );
         return searchable.includes(normalizedQuery);
       });
+
+      return sortItems(filtered, state.sortBy);
     }
 
     function handleLike(targetItem) {
@@ -999,6 +1036,15 @@
       renderGrid();
     }
 
+    function setSort(nextSort) {
+      state.sortBy = nextSort === 'likes' ? 'likes' : 'recent';
+      sortButtons.forEach((btn) => {
+        const isCurrent = btn.dataset.sort === state.sortBy;
+        btn.setAttribute('aria-pressed', isCurrent ? 'true' : 'false');
+      });
+      renderGrid();
+    }
+
     function resetFilters() {
       state.searchQuery = '';
       searchInputEl.value = '';
@@ -1036,6 +1082,81 @@
       });
     });
 
+    sortButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setSort(btn.dataset.sort || 'recent');
+      });
+    });
+
+    if (shareSiteBtn) {
+      let shareResetTimer = null;
+
+      shareSiteBtn.addEventListener('click', async () => {
+        if (typeof navigator.share === 'function') {
+          try {
+            await navigator.share({
+              title: SITE_SHARE_TITLE,
+              text: SITE_SHARE_TEXT,
+              url: SITE_SHARE_URL
+            });
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') {
+              return;
+            }
+          }
+        }
+
+        const shareMessage = SITE_SHARE_TEXT + '\n' + SITE_SHARE_URL;
+        const ok = await copyTextToClipboard(shareMessage);
+
+        if (shareResetTimer) {
+          clearTimeout(shareResetTimer);
+        }
+
+        if (ok) {
+          shareSiteBtn.classList.add('is-copied');
+          shareSiteBtn.textContent = '¡Link copiado para compartir! ✓';
+        } else {
+          shareSiteBtn.textContent = 'No se pudo copiar';
+        }
+
+        shareResetTimer = setTimeout(() => {
+          shareSiteBtn.classList.remove('is-copied');
+          shareSiteBtn.textContent = 'Compartir web ↗';
+          shareResetTimer = null;
+        }, 2600);
+      });
+    }
+
+    if (openGuideBtn && guideDialog) {
+      openGuideBtn.addEventListener('click', () => {
+        if (typeof guideDialog.showModal === 'function') {
+          if (!guideDialog.open) {
+            guideDialog.showModal();
+          }
+        } else {
+          guideDialog.setAttribute('open', '');
+        }
+      });
+
+      if (closeGuideBtn) {
+        closeGuideBtn.addEventListener('click', () => {
+          if (typeof guideDialog.close === 'function') {
+            guideDialog.close();
+          } else {
+            guideDialog.removeAttribute('open');
+          }
+        });
+      }
+
+      guideDialog.addEventListener('click', (event) => {
+        if (event.target === guideDialog && typeof guideDialog.close === 'function') {
+          guideDialog.close();
+        }
+      });
+    }
+
     searchInputEl.addEventListener('input', () => {
       state.searchQuery = searchInputEl.value;
       searchClearEl.hidden = state.searchQuery.length === 0;
@@ -1053,6 +1174,8 @@
     resetFiltersBtn.addEventListener('click', resetFilters);
 
     document.addEventListener('keydown', (event) => {
+      if (guideDialog && guideDialog.open) return;
+
       if (event.key === '/' && document.activeElement !== searchInputEl) {
         const tagName = document.activeElement ? document.activeElement.tagName : '';
         if (tagName !== 'INPUT' && tagName !== 'TEXTAREA') {
@@ -1092,6 +1215,7 @@
       getDriveThumbnailUrl,
       parseMoments,
       buildArchiveFromCsv,
+      sortItems,
       sendAnalyticsEvent,
       trackVisitOnce,
       readLikedUrls,

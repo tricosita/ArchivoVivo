@@ -32,6 +32,10 @@ Pensada con estética de fanzine editorial contemporáneo y enfoque *mobile-firs
    - **Visitas por sesión:** Al cargar la web, si `sessionStorage` aún no tiene `unpi_visited`, envía un `POST` (`mode: 'no-cors'`) con `{ action: 'visit' }` al Web App de Google Apps Script.
    - **Corazoncitos (`♥`):** Lee el contador inicial desde la columna `Likes` del CSV y guarda en `localStorage` (`unpi_liked_urls`) qué carpetas ya recibieron corazón desde el dispositivo para limitar a 1 like por álbum con UI optimista y registro `{ action: 'like', driveUrl }`.
    - **Tracking de copias (`Copiar link`):** Al copiar el enlace de una carpeta, envía en segundo plano `{ action: 'copy', driveUrl }` para actualizar la columna `Copias` en el Sheet.
+7. **Exploración, viralidad y guía rápida:**
+   - **Ordenamiento inteligente:** Permite alternar entre `Más recientes` (últimas carpetas agregadas al Sheet primero) y `Más queridos ♥` (orden descendente por `Likes`), combinado en tiempo real con el buscador y los filtros por momento.
+   - **Compartir web (`Compartir web ↗`):** Usa el menú nativo del celular (`navigator.share`) para difundir en WhatsApp/redes con fallback automático al portapapeles en desktop.
+   - **Instructivo de 3 pasos:** Modal fanzine (`¿Cómo subo mi carpeta en 30 seg? 💡`) con guía visual para crear la carpeta en Drive, habilitar acceso público y enviarla al formulario.
 
 ---
 
