@@ -795,6 +795,29 @@ a {
   inset-block-end: 0.7rem;
 }
 
+.card__video-badge {
+  position: absolute;
+  inset-block-start: 0.7rem;
+  inset-inline-start: 0.7rem;
+  z-index: 4;
+  padding: 0.22rem 0.55rem;
+  background-color: var(--sun);
+  color: var(--ink);
+  border: var(--border-ink);
+  border-radius: 3px;
+  box-shadow: 2px 2px 0px var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1.1;
+  pointer-events: none;
+}
+
+.card__cover:has(.card__video-badge) .cover-graphic__index {
+  margin-inline-start: 5.5rem;
+}
+
 .card__photo {
   inline-size: 100%;
   block-size: 100%;

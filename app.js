@@ -62,6 +62,7 @@
       thumbnailUrl: null,
       likes: 12,
       copies: 4,
+      hasVideo: false,
       arrivalOrder: 0,
       isDemo: true
     },
@@ -79,6 +80,7 @@
       thumbnailUrl: null,
       likes: 8,
       copies: 2,
+      hasVideo: true,
       arrivalOrder: 1,
       isDemo: true
     },
@@ -96,6 +98,7 @@
       thumbnailUrl: null,
       likes: 5,
       copies: 1,
+      hasVideo: false,
       arrivalOrder: 2,
       isDemo: true
     }
@@ -238,16 +241,26 @@
   }
 
   /**
-   * Extrae FILE_ID de enlaces de archivo de Google Drive (/file/d/ID, id=ID, open?id=ID)
-   * y lo convierte a URL de miniatura. Rechaza enlaces de carpetas (/folders/).
+   * Agrega un parámetro cache-buster con marca de tiempo para leer siempre el CSV más reciente.
+   */
+  function buildCsvRequestUrl(timestamp) {
+    const cacheBuster = typeof timestamp === 'number' ? timestamp : Date.now();
+    return CSV_URL + '&t=' + encodeURIComponent(String(cacheBuster));
+  }
+
+  /**
+   * Extrae FILE_ID de enlaces de archivo o video de Google Drive
+   * (/file/d/ID/view?usp=sharing, ?usp=drivesdk, open?id=ID, uc?id=ID, etc.)
+   * y arma la miniatura con &sz=w800. Rechaza enlaces de carpetas (/folders/).
    */
   function extractDriveFileId(rawUrl) {
-    const safeUrl = sanitizeHttpUrl(rawUrl);
+    const trimmedUrl = String(rawUrl || '').trim();
+    const safeUrl = sanitizeHttpUrl(trimmedUrl);
     if (!safeUrl) return null;
 
     try {
       const parsed = new URL(safeUrl);
-      if (!/(^|\.)drive\.google\.com$/i.test(parsed.hostname)) {
+      if (!/(^|\.)(drive|docs)\.google\.com$/i.test(parsed.hostname)) {
         return null;
       }
 
@@ -262,8 +275,8 @@
       if (genericPathMatch) return genericPathMatch[1];
 
       const idParam = parsed.searchParams.get('id');
-      if (idParam && /^[a-zA-Z0-9_-]{10,}$/.test(idParam)) {
-        return idParam;
+      if (idParam && /^[a-zA-Z0-9_-]{10,}$/.test(idParam.trim())) {
+        return idParam.trim();
       }
     } catch (_err) {
       return null;
@@ -275,6 +288,15 @@
   function getDriveThumbnailUrl(rawUrl) {
     const fileId = extractDriveFileId(rawUrl);
     return fileId ? 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(fileId) + '&sz=w800' : null;
+  }
+
+  /**
+   * Detecta si la descripción o los momentos mencionan material audiovisual ("video", "videito", "reel").
+   */
+  function hasVideoContent(description, rawMoments) {
+    const combined = normalizeText([description, rawMoments].join(' '));
+    if (!combined) return false;
+    return combined.includes('video') || combined.includes('videito') || combined.includes('reel');
   }
 
   /**
@@ -343,8 +365,9 @@
       const authorRaw = colMap.author >= 0 ? String(row[colMap.author] || '').trim() : '';
       const author = authorRaw || 'Estudiante UNPi';
       const description = colMap.description >= 0 ? String(row[colMap.description] || '').trim() : '';
-      const moments = parseMoments(colMap.moments >= 0 ? row[colMap.moments] : '');
-      const coverRaw = colMap.coverUrl >= 0 ? row[colMap.coverUrl] : '';
+      const rawMoments = colMap.moments >= 0 ? String(row[colMap.moments] || '') : '';
+      const moments = parseMoments(rawMoments);
+      const coverRaw = colMap.coverUrl >= 0 ? String(row[colMap.coverUrl] || '').trim() : '';
       const thumbnailUrl = getDriveThumbnailUrl(coverRaw);
       const likes = colMap.likes >= 0 ? parseNonNegativeInt(row[colMap.likes]) : 0;
       const copies = colMap.copies >= 0 ? parseNonNegativeInt(row[colMap.copies]) : 0;
@@ -359,6 +382,7 @@
         thumbnailUrl,
         likes,
         copies,
+        hasVideo: hasVideoContent(description, rawMoments),
         arrivalOrder: idx,
         isDemo: false
       });
@@ -626,7 +650,14 @@
     coverHint.setAttribute('aria-hidden', 'true');
     coverHint.textContent = 'Abrir carpeta ↗';
 
-    coverBox.append(coverMedia, coverHint);
+    if (item.hasVideo) {
+      const videoBadge = document.createElement('span');
+      videoBadge.className = 'card__video-badge';
+      videoBadge.textContent = '▶ VIDEO';
+      coverBox.append(coverMedia, videoBadge, coverHint);
+    } else {
+      coverBox.append(coverMedia, coverHint);
+    }
 
     // Cuerpo textual
     const body = document.createElement('div');
@@ -955,7 +986,7 @@
       countEl.textContent = 'CONECTANDO CON EL ARCHIVO...';
 
       try {
-        const response = await fetch(CSV_URL, { cache: 'no-store' });
+        const response = await fetch(buildCsvRequestUrl(), { cache: 'no-store' });
         if (!response.ok) {
           throw new Error('HTTP ' + response.status);
         }
@@ -1111,8 +1142,10 @@
       isRowVisibleByStatus,
       sanitizeHttpUrl,
       parseNonNegativeInt,
+      buildCsvRequestUrl,
       extractDriveFileId,
       getDriveThumbnailUrl,
+      hasVideoContent,
       parseMoments,
       buildArchiveFromCsv,
       sortItems,
