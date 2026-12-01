@@ -28,6 +28,10 @@ Pensada con estética de fanzine editorial contemporáneo y enfoque *mobile-firs
 5. **Portada con Plan A y Plan B:**
    - **Plan A:** Si la fila incluye un enlace de archivo de Google Drive como foto destacada (`/file/d/ID/`, `open?id=ID` o `?id=ID`), extrae el `FILE_ID` y carga su miniatura (`https://drive.google.com/thumbnail?id=FILE_ID&sz=w800`).
    - **Plan B:** Si no hay foto o falla su descarga (`onerror`), genera automáticamente una portada tipográfica ilustrada con el nombre del autor y el sello `CARPETA DRIVE • REGISTRO VERIFICADO`.
+6. **Analítica e interacción en tiempo real (Google Apps Script):**
+   - **Visitas por sesión:** Al cargar la web, si `sessionStorage` aún no tiene `unpi_visited`, envía un `POST` (`mode: 'no-cors'`) con `{ action: 'visit' }` al Web App de Google Apps Script.
+   - **Corazoncitos (`♥`):** Lee el contador inicial desde la columna `Likes` del CSV y guarda en `localStorage` (`unpi_liked_urls`) qué carpetas ya recibieron corazón desde el dispositivo para limitar a 1 like por álbum con UI optimista y registro `{ action: 'like', driveUrl }`.
+   - **Tracking de copias (`Copiar link`):** Al copiar el enlace de una carpeta, envía en segundo plano `{ action: 'copy', driveUrl }` para actualizar la columna `Copias` en el Sheet.
 
 ---
 

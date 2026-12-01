@@ -89,6 +89,10 @@ a {
   color: inherit;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 :focus-visible {
   outline: 2.5px solid var(--electric);
   outline-offset: 3px;
@@ -821,7 +825,17 @@ a {
   color: var(--ink);
 }
 
+.card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-inline-size: 0;
+}
+
 .card__author {
+  flex: 1;
+  min-inline-size: 0;
   margin: 0;
   font-family: var(--font-display);
   font-weight: 800;
@@ -829,6 +843,74 @@ a {
   line-height: 1.15;
   letter-spacing: -0.025em;
   overflow-wrap: anywhere;
+}
+
+/* Botón interactivo de corazoncito (♥) estilo sticker */
+.like-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-block-size: 36px;
+  padding: 0.3rem 0.65rem;
+  background-color: var(--surface);
+  color: var(--ink);
+  border: var(--border-ink);
+  border-radius: var(--radius-btn);
+  box-shadow: var(--shadow-pill);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 120ms ease;
+}
+
+.like-btn:not(.is-liked):hover {
+  background-color: var(--sun);
+  transform: translate(-1.5px, -1.5px);
+  box-shadow: 4.5px 4.5px 0px var(--ink);
+}
+
+.like-btn:not(.is-liked):active {
+  transform: translate(1.5px, 1.5px);
+  box-shadow: 1.5px 1.5px 0px var(--ink);
+}
+
+.like-btn.is-liked {
+  background-color: var(--tangerine);
+  color: var(--ink);
+  box-shadow: var(--shadow-pill);
+  cursor: default;
+}
+
+.like-btn__heart {
+  display: inline-block;
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+.like-btn.is-popping .like-btn__heart {
+  animation: heartPop 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes heartPop {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  35% {
+    transform: scale(1.45) rotate(-10deg);
+  }
+  70% {
+    transform: scale(0.92) rotate(6deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
 }
 
 .card__desc {
@@ -1075,7 +1157,8 @@ a {
    -------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   .card,
-  .card--skeleton {
+  .card--skeleton,
+  .like-btn.is-popping .like-btn__heart {
     animation: none;
     opacity: 1;
   }
@@ -1083,7 +1166,8 @@ a {
   .card:hover,
   .fab-cta:hover,
   .filter-pill:hover,
-  .btn:hover {
+  .btn:hover,
+  .like-btn:not(.is-liked):hover {
     transform: none;
   }
 }
