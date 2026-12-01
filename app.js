@@ -22,40 +22,59 @@
   const CATEGORIES = [
     {
       key: 'graduados',
-      label: '🎓 Primeros Graduados',
+      label: 'Primeros graduados',
       badgeClass: 'tag-badge--graduados',
-      keywords: ['graduad', 'egresad', 'primera camada', '1° camada', '1ra camada', 'diploma', 'titulo']
+      keywords: ['primeros graduados', 'graduad', 'egresad', 'primera camada', '1° camada', '1ra camada', 'diploma', 'titulo']
     },
     {
       key: 'noche',
-      label: '🌙 Noche de las Universidades',
+      label: 'Noche de las universidades',
       badgeClass: 'tag-badge--noche',
-      keywords: ['noche de las universidades', 'noche', 'recorrida', 'pasillo', 'aulas']
+      keywords: ['noche de las universidades', 'noche']
     },
     {
       key: 'escenario',
-      label: '🎶 Escenario / Bandas',
+      label: 'Escenario',
       badgeClass: 'tag-badge--escenario',
-      keywords: ['escenario', 'banda', 'musica', 'recital', 'show', 'vivo', 'sonido']
+      keywords: ['escenario', 'banda', 'musica', 'recital', 'show']
     },
     {
-      key: 'gente',
-      label: '📸 Gente / Backstage',
-      badgeClass: 'tag-badge--gente',
-      keywords: ['gente', 'backstage', 'amig', 'publico', 'retrato', 'companer', 'mates', 'previa']
+      key: 'backstage',
+      label: 'Backstage',
+      badgeClass: 'tag-badge--backstage',
+      keywords: ['backstage', 'gente', 'amig', 'previa']
+    },
+    {
+      key: 'jam',
+      label: 'Jam',
+      badgeClass: 'tag-badge--jam',
+      keywords: ['jam', 'zapada']
+    },
+    {
+      key: 'streaming',
+      label: 'Streaming',
+      badgeClass: 'tag-badge--streaming',
+      keywords: ['streaming', 'stream', 'transmision', 'radio']
+    },
+    {
+      key: 'stands',
+      label: 'Stands',
+      badgeClass: 'tag-badge--stands',
+      keywords: ['stands', 'stand', 'exposicion', 'feria']
     }
   ];
 
-  // Tarjetas de demostración cuando el archivo está en curaduría (sin filas con Estado = "OK")
+  // Tarjetas de demostración cuando el archivo está en curaduría (sin filas válidas)
   const DEMO_CARDS = [
     {
       id: 'demo-1',
       timestamp: '',
       author: '@camila.fotos.unpi',
       driveUrl: 'https://drive.google.com/',
+      rawMoments: 'Primeros graduados, Backstage',
       moments: [
-        { key: 'graduados', label: '🎓 Primeros Graduados', badgeClass: 'tag-badge--graduados' },
-        { key: 'gente', label: '📸 Gente / Backstage', badgeClass: 'tag-badge--gente' }
+        { key: 'graduados', label: 'Primeros graduados', badgeClass: 'tag-badge--graduados' },
+        { key: 'backstage', label: 'Backstage', badgeClass: 'tag-badge--backstage' }
       ],
       description:
         'Abrazos con familias en el patio central, togas improvisadas y los primeros retratos de nuestra primera camada de graduados.',
@@ -71,9 +90,10 @@
       timestamp: '',
       author: 'Lucas & Taller Visual',
       driveUrl: 'https://drive.google.com/',
+      rawMoments: 'Noche de las universidades, Escenario',
       moments: [
-        { key: 'noche', label: '🌙 Noche de las Universidades', badgeClass: 'tag-badge--noche' },
-        { key: 'escenario', label: '🎶 Escenario / Bandas', badgeClass: 'tag-badge--escenario' }
+        { key: 'noche', label: 'Noche de las universidades', badgeClass: 'tag-badge--noche' },
+        { key: 'escenario', label: 'Escenario', badgeClass: 'tag-badge--escenario' }
       ],
       description:
         'Recorrida nocturna por los pasillos iluminados, proyecciones en el playón y clips en vertical de las bandas tocando en vivo.',
@@ -89,9 +109,10 @@
       timestamp: '',
       author: '@archivo.graduadxs26',
       driveUrl: 'https://drive.google.com/',
+      rawMoments: 'Noche de las universidades, Backstage',
       moments: [
-        { key: 'noche', label: '🌙 Noche de las Universidades', badgeClass: 'tag-badge--noche' },
-        { key: 'gente', label: '📸 Gente / Backstage', badgeClass: 'tag-badge--gente' }
+        { key: 'noche', label: 'Noche de las universidades', badgeClass: 'tag-badge--noche' },
+        { key: 'backstage', label: 'Backstage', badgeClass: 'tag-badge--backstage' }
       ],
       description:
         'Mateadas, carteles pintados a mano y postales espontáneas del backstage antes de subir al escenario principal.',
@@ -377,6 +398,7 @@
         timestamp: colMap.timestamp >= 0 ? String(row[colMap.timestamp] || '').trim() : '',
         author,
         driveUrl,
+        rawMoments,
         moments,
         description: description || DEFAULT_CARD_DESCRIPTION,
         thumbnailUrl,
@@ -393,6 +415,27 @@
     }
 
     return { isCurationMode: false, items: approvedItems };
+  }
+
+  /**
+   * Filtra una tarjeta por categoría comparando tanto la clave normalizada como
+   * coincidencia parcial en minúsculas sobre el texto original de momentos.
+   */
+  function matchesCategoryFilter(item, activeFilter) {
+    if (!activeFilter || activeFilter === 'all') return true;
+    if (Array.isArray(item.moments) && item.moments.some((moment) => moment.key === activeFilter)) {
+      return true;
+    }
+
+    const category = CATEGORIES.find((cat) => cat.key === activeFilter);
+    const rawNorm = normalizeText(item.rawMoments);
+    if (!category || !rawNorm) return false;
+
+    const labelNorm = normalizeText(category.label);
+    return (
+      rawNorm.includes(labelNorm) ||
+      category.keywords.some((kw) => rawNorm.includes(normalizeText(kw)))
+    );
   }
 
   /**
@@ -887,9 +930,7 @@
       const normalizedQuery = normalizeText(state.searchQuery);
 
       const filtered = state.allItems.filter((item) => {
-        const matchesFilter =
-          state.activeFilter === 'all' ||
-          item.moments.some((moment) => moment.key === state.activeFilter);
+        const matchesFilter = matchesCategoryFilter(item, state.activeFilter);
 
         if (!matchesFilter) return false;
         if (!normalizedQuery) return true;
@@ -1147,6 +1188,7 @@
       getDriveThumbnailUrl,
       hasVideoContent,
       parseMoments,
+      matchesCategoryFilter,
       buildArchiveFromCsv,
       sortItems,
       sendAnalyticsEvent,
