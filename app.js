@@ -576,9 +576,16 @@
       article.appendChild(demoBadge);
     }
 
-    // Portada: Plan A (foto real Drive) con fallback automático al Plan B
-    const coverBox = document.createElement('div');
+    // Portada clickeable: Plan A (foto real Drive) con fallback automático al Plan B
+    const coverBox = document.createElement('a');
     coverBox.className = 'card__cover';
+    coverBox.href = item.driveUrl;
+    coverBox.target = '_blank';
+    coverBox.rel = 'noopener noreferrer';
+    coverBox.setAttribute('aria-label', 'Abrir carpeta de ' + item.author + ' en Google Drive');
+
+    const coverMedia = document.createElement('div');
+    coverMedia.className = 'card__cover-media';
 
     if (item.thumbnailUrl) {
       const img = document.createElement('img');
@@ -595,11 +602,7 @@
       }
 
       const fallbackToGraphic = () => {
-        if (!coverBox.isConnected) {
-          coverBox.replaceChildren(buildGraphicCover(item, index));
-          return;
-        }
-        coverBox.replaceChildren(buildGraphicCover(item, index));
+        coverMedia.replaceChildren(buildGraphicCover(item, index));
       };
 
       img.addEventListener('error', fallbackToGraphic, { once: true });
@@ -613,10 +616,17 @@
         { once: true }
       );
 
-      coverBox.appendChild(img);
+      coverMedia.appendChild(img);
     } else {
-      coverBox.appendChild(buildGraphicCover(item, index));
+      coverMedia.appendChild(buildGraphicCover(item, index));
     }
+
+    const coverHint = document.createElement('span');
+    coverHint.className = 'card__cover-hint';
+    coverHint.setAttribute('aria-hidden', 'true');
+    coverHint.textContent = 'Abrir carpeta ↗';
+
+    coverBox.append(coverMedia, coverHint);
 
     // Cuerpo textual
     const body = document.createElement('div');

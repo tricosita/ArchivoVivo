@@ -734,14 +734,65 @@ a {
   transform: rotate(2deg);
 }
 
-/* Contenedor de portada (Plan A o Plan B) */
+/* Contenedor de portada clickeable (Plan A o Plan B) */
 .card__cover {
   position: relative;
+  display: block;
   inline-size: 100%;
   aspect-ratio: 4 / 3;
   border-block-end: var(--border-ink);
   background-color: var(--paper-alt);
-  overflow: clip;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.card__cover-media {
+  inline-size: 100%;
+  block-size: 100%;
+  transition: transform 0.25s ease;
+}
+
+.card__cover:hover .card__cover-media,
+.card__cover:focus-visible .card__cover-media {
+  transform: scale(1.03);
+}
+
+.card__cover:focus-visible {
+  outline-offset: -3px;
+}
+
+.card__cover-hint {
+  position: absolute;
+  inset-block-start: 0.7rem;
+  inset-inline-end: 0.7rem;
+  z-index: 5;
+  padding: 0.28rem 0.6rem;
+  background-color: var(--ink);
+  color: var(--sun);
+  border: var(--border-ink);
+  border-radius: 3px;
+  box-shadow: 2px 2px 0px var(--sun);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.card__cover:hover .card__cover-hint,
+.card__cover:focus-visible .card__cover-hint {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.card:has(.demo-badge) .card__cover-hint {
+  inset-block-start: auto;
+  inset-block-end: 0.7rem;
 }
 
 .card__photo {
@@ -1450,7 +1501,9 @@ a {
   .fab-cta:hover,
   .filter-pill:hover,
   .btn:hover,
-  .like-btn:not(.is-liked):hover {
+  .like-btn:not(.is-liked):hover,
+  .card__cover:hover .card__cover-media,
+  .card__cover:focus-visible .card__cover-media {
     transform: none;
   }
 }
