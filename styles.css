@@ -1,0 +1,1089 @@
+/* ==========================================================================
+   Archivo Vivo UNPi — Sistema Visual Editorial / Fanzine Moderno
+   Paleta luminosa en papel cálido, bordes nítidos y sombras sólidas estilo sticker
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* Colores principales */
+  --paper: #FAF7F2;
+  --paper-alt: #F2ECE1;
+  --surface: #FFFFFF;
+  --ink: #141414;
+  --ink-muted: #4A4742;
+
+  /* Acentos festivos */
+  --tangerine: #FF5A1F;
+  --sun: #FFD100;
+  --emerald: #00C48C;
+  --electric: #2B59FF;
+
+  /* Tipografía */
+  --font-display: 'Bricolage Grotesque', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Space Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Geometría y desplazamientos sólidos (0 blur) */
+  --border-ink: 1.5px solid var(--ink);
+  --border-heavy: 2px solid var(--ink);
+  --shadow-card: 4px 4px 0px var(--ink);
+  --shadow-card-hover: 6px 6px 0px var(--ink);
+  --shadow-pill: 3px 3px 0px var(--ink);
+  --shadow-press: 2px 2px 0px var(--ink);
+  --radius-card: 4px;
+  --radius-btn: 4px;
+  --radius-pill: 999px;
+}
+
+/* Reset y base */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scrollbar-gutter: stable;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-block-size: 100dvh;
+  background-color: var(--paper);
+  /* Grilla de puntos editorial muy tenue en CSS puro */
+  background-image: radial-gradient(rgba(20, 20, 20, 0.085) 1px, transparent 1px);
+  background-size: 20px 20px;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.55;
+  overflow-x: clip;
+}
+
+/* Textura sutil de grano editorial en CSS puro (SVG inline data-uri) */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+img,
+svg {
+  display: block;
+  max-inline-size: 100%;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--electric);
+  outline-offset: 3px;
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: fixed;
+  inset-block-start: -100px;
+  inset-inline-start: 1rem;
+  z-index: 100;
+  padding: 0.65rem 1rem;
+  background: var(--sun);
+  color: var(--ink);
+  border: var(--border-heavy);
+  box-shadow: var(--shadow-pill);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  inset-block-start: 1rem;
+}
+
+/* Contenedor principal */
+.page-shell {
+  position: relative;
+  z-index: 2;
+  inline-size: 100%;
+  max-inline-size: 1240px;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 3.2vw, 2.5rem);
+  padding-block-start: 1rem;
+  padding-block-end: 2rem;
+}
+
+/* --------------------------------------------------------------------------
+   Botón fijo flotante / sticky: "+ Sumar mi carpeta"
+   En móvil: flotante centrado abajo. En desktop: fijo arriba a la derecha.
+   -------------------------------------------------------------------------- */
+.fab-cta {
+  position: fixed;
+  inset-block-end: max(1rem, env(safe-area-inset-bottom));
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-block-size: 48px;
+  padding-inline: 1.25rem;
+  padding-block: 0.7rem;
+
+  background-color: var(--tangerine);
+  color: var(--ink);
+  border: var(--border-heavy);
+  border-radius: var(--radius-btn);
+  box-shadow: var(--shadow-card);
+
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 140ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 140ms ease;
+}
+
+.fab-cta__plus {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 22px;
+  block-size: 22px;
+  background-color: var(--ink);
+  color: var(--sun);
+  border-radius: 2px;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.fab-cta:hover {
+  background-color: var(--sun);
+  transform: translate(calc(-50% - 2px), -2px);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.fab-cta:active {
+  transform: translate(calc(-50% + 2px), 2px);
+  box-shadow: var(--shadow-press);
+}
+
+@media (min-width: 768px) {
+  .fab-cta {
+    inset-block-end: auto;
+    inset-block-start: 1.25rem;
+    inset-inline-start: auto;
+    inset-inline-end: max(1.25rem, calc((100% - 1240px) / 2 + 1.5rem));
+    transform: none;
+  }
+
+  .fab-cta:hover {
+    transform: translate(-2px, -2px);
+  }
+
+  .fab-cta:active {
+    transform: translate(2px, 2px);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Cinta superior estilo edición impresa
+   -------------------------------------------------------------------------- */
+.issue-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding-block: 0.55rem;
+  margin-block-end: 1.5rem;
+  border-block-start: var(--border-heavy);
+  border-block-end: var(--border-ink);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+@media (min-width: 768px) {
+  /* Espacio para que el botón fijo arriba a la derecha no tape la cinta en desktop */
+  .issue-bar {
+    padding-inline-end: 14.5rem;
+  }
+}
+
+.issue-bar__right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.live-dot {
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 50%;
+  background-color: var(--emerald);
+  border: 1.5px solid var(--ink);
+}
+
+/* --------------------------------------------------------------------------
+   Header Editorial (Masthead)
+   -------------------------------------------------------------------------- */
+.masthead {
+  position: relative;
+  padding-block-start: 0.25rem;
+  padding-block-end: 2rem;
+  border-block-end: var(--border-heavy);
+}
+
+.masthead__stickers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  margin-block-end: 1rem;
+}
+
+.sticker {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.75rem;
+  border: var(--border-ink);
+  border-radius: var(--radius-pill);
+  box-shadow: 2px 2px 0px var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.sticker--sun {
+  background-color: var(--sun);
+  color: var(--ink);
+  transform: rotate(-1.6deg);
+}
+
+.sticker--emerald {
+  background-color: var(--emerald);
+  color: var(--ink);
+  transform: rotate(1.1deg);
+}
+
+.masthead__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(2.55rem, 8vw, 5.5rem);
+  line-height: 0.94;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+}
+
+.masthead__unpi {
+  display: inline-block;
+  padding-inline: 0.2em;
+  padding-block: 0.02em;
+  margin-inline-start: 0.04em;
+  background-color: var(--ink);
+  color: var(--sun);
+  border: var(--border-heavy);
+  box-shadow: 4px 4px 0px var(--tangerine);
+  transform: rotate(-1deg);
+}
+
+.masthead__subtitle {
+  margin: 1rem 0 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.125rem, 2.3vw, 1.5rem);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.masthead__lead {
+  margin: 0.75rem 0 0;
+  max-inline-size: 62ch;
+  color: var(--ink-muted);
+  font-size: 0.98rem;
+}
+
+/* --------------------------------------------------------------------------
+   Barra de exploración, contador y filtros instantáneos
+   -------------------------------------------------------------------------- */
+.controls {
+  padding-block: 1.5rem;
+  border-block-end: var(--border-ink);
+}
+
+.controls__top {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  margin-block-end: 1.1rem;
+}
+
+@media (min-width: 768px) {
+  .controls__top {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.archive-count {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  inline-size: 100%;
+  background-color: var(--surface);
+  border: var(--border-ink);
+  border-radius: var(--radius-btn);
+  box-shadow: var(--shadow-pill);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+@media (min-width: 768px) {
+  .search-wrap {
+    max-inline-size: 380px;
+  }
+}
+
+.search-wrap:focus-within {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px var(--ink);
+}
+
+.search-wrap__icon {
+  flex-shrink: 0;
+  margin-inline-start: 0.8rem;
+  color: var(--ink);
+  pointer-events: none;
+}
+
+.search-input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding-block: 0.55rem;
+  padding-inline: 0.6rem 2.4rem;
+  background: transparent;
+  border: 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.search-input:focus {
+  outline: none;
+}
+
+.search-input::placeholder {
+  color: var(--ink-muted);
+}
+
+/* Ocultar el botón nativo de limpieza de Safari/Chrome para usar el nuestro consistente */
+.search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.search-clear {
+  position: absolute;
+  inset-inline-end: 0.4rem;
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  background-color: var(--paper-alt);
+  border: var(--border-ink);
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.search-clear:hover {
+  background-color: var(--sun);
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  flex-wrap: balance;
+  gap: 0.6rem;
+}
+
+.filter-pill {
+  min-block-size: 40px;
+  padding: 0.45rem 0.95rem;
+  background-color: var(--surface);
+  color: var(--ink);
+  border: var(--border-ink);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-pill);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.filter-pill:hover {
+  background-color: var(--sun);
+  transform: translate(-1.5px, -1.5px);
+  box-shadow: 4.5px 4.5px 0px var(--ink);
+}
+
+.filter-pill:active {
+  transform: translate(1.5px, 1.5px);
+  box-shadow: 1.5px 1.5px 0px var(--ink);
+}
+
+.filter-pill[aria-pressed="true"] {
+  background-color: var(--ink);
+  color: var(--sun);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px var(--tangerine);
+}
+
+/* --------------------------------------------------------------------------
+   Banner de estado ("Archivo en curaduría" o error de red)
+   -------------------------------------------------------------------------- */
+.status-banner {
+  margin-block-start: 1.5rem;
+  padding: 1rem 1.15rem;
+  background-color: var(--sun);
+  color: var(--ink);
+  border: var(--border-heavy);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+@media (min-width: 768px) {
+  .status-banner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.status-banner--error {
+  background-color: #FFE4DC;
+}
+
+.status-banner__content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.status-banner__tag {
+  align-self: flex-start;
+  padding: 0.15rem 0.5rem;
+  background-color: var(--ink);
+  color: var(--sun);
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.status-banner__title {
+  margin: 0.15rem 0 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.status-banner__text {
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.status-banner__action {
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+
+@media (min-width: 768px) {
+  .status-banner__action {
+    align-self: center;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Grilla de tarjetas estilo fanzine / Pinterest editorial
+   -------------------------------------------------------------------------- */
+.cards-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.75rem;
+  align-items: start;
+  padding-block: 1.75rem 2.5rem;
+}
+
+@media (min-width: 680px) {
+  .cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1040px) {
+  .cards-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Tarjeta individual */
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  background-color: var(--surface);
+  border: var(--border-ink);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  overflow: clip;
+  transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Entrada escalonada suave */
+  opacity: 0;
+  animation: cardEnter 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: calc(var(--stagger, 0) * 55ms);
+}
+
+.card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: var(--shadow-card-hover);
+}
+
+@keyframes cardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Badge [MUESTRA] en tarjetas de demostración */
+.demo-badge {
+  position: absolute;
+  inset-block-start: 0.7rem;
+  inset-inline-end: 0.7rem;
+  z-index: 4;
+  padding: 0.2rem 0.5rem;
+  background-color: var(--ink);
+  color: var(--sun);
+  border: var(--border-ink);
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  transform: rotate(2deg);
+}
+
+/* Contenedor de portada (Plan A o Plan B) */
+.card__cover {
+  position: relative;
+  inline-size: 100%;
+  aspect-ratio: 4 / 3;
+  border-block-end: var(--border-ink);
+  background-color: var(--paper-alt);
+  overflow: clip;
+}
+
+.card__photo {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+/* Plan B: Portada gráfica generada estilo risografía / estampilla */
+.cover-graphic {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 1rem 1.1rem;
+  overflow: clip;
+}
+
+.cover-graphic--sun {
+  background-color: var(--sun);
+  color: var(--ink);
+  background-image: radial-gradient(rgba(20, 20, 20, 0.16) 1.5px, transparent 1.5px);
+  background-size: 14px 14px;
+}
+
+.cover-graphic--tangerine {
+  background-color: var(--tangerine);
+  color: var(--ink);
+  background-image:
+    linear-gradient(to right, rgba(20, 20, 20, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(20, 20, 20, 0.12) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.cover-graphic--emerald {
+  background-color: var(--emerald);
+  color: var(--ink);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(20, 20, 20, 0.09) 0px,
+    rgba(20, 20, 20, 0.09) 1.5px,
+    transparent 1.5px,
+    transparent 12px
+  );
+}
+
+.cover-graphic--electric {
+  background-color: var(--electric);
+  color: #FFFFFF;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.16) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.cover-graphic__ornament {
+  position: absolute;
+  inset-inline-end: -18px;
+  inset-block-end: -18px;
+  inline-size: 132px;
+  block-size: 132px;
+  opacity: 0.18;
+  pointer-events: none;
+}
+
+.cover-graphic__top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.cover-graphic__index {
+  display: inline-block;
+  padding: 0.16rem 0.45rem;
+  background-color: var(--surface);
+  color: var(--ink);
+  border: var(--border-ink);
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.cover-graphic__author {
+  position: relative;
+  z-index: 2;
+  margin-block: auto;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.35rem, 2.5vw, 1.85rem);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  line-clamp: 3;
+  overflow: clip;
+}
+
+.cover-graphic__stamp {
+  position: relative;
+  z-index: 2;
+  align-self: flex-start;
+  padding: 0.25rem 0.55rem;
+  background-color: rgba(255, 255, 255, 0.92);
+  color: var(--ink);
+  border: var(--border-ink);
+  border-style: dashed;
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Cuerpo de la tarjeta */
+.card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1.1rem;
+  min-inline-size: 0;
+}
+
+.card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.tag-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.55rem;
+  border: var(--border-ink);
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.tag-badge--graduados {
+  background-color: var(--sun);
+  color: var(--ink);
+}
+
+.tag-badge--noche {
+  background-color: var(--electric);
+  color: #FFFFFF;
+}
+
+.tag-badge--escenario {
+  background-color: var(--tangerine);
+  color: var(--ink);
+}
+
+.tag-badge--gente {
+  background-color: var(--emerald);
+  color: var(--ink);
+}
+
+.tag-badge--default {
+  background-color: var(--paper-alt);
+  color: var(--ink);
+}
+
+.card__author {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.32rem;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+
+.card__desc {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* Botones de acción en la base de la tarjeta */
+.card__actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.6rem;
+  margin-block-start: auto;
+  padding-block-start: 0.45rem;
+}
+
+@media (max-width: 379px) {
+  .card__actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-block-size: 42px;
+  padding: 0.5rem 0.9rem;
+  border: var(--border-ink);
+  border-radius: var(--radius-btn);
+  box-shadow: var(--shadow-pill);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.btn:hover {
+  transform: translate(-1.5px, -1.5px);
+  box-shadow: 4.5px 4.5px 0px var(--ink);
+}
+
+.btn:active {
+  transform: translate(1.5px, 1.5px);
+  box-shadow: 1.5px 1.5px 0px var(--ink);
+}
+
+.btn--primary {
+  background-color: var(--ink);
+  color: var(--surface);
+}
+
+.btn--primary:hover {
+  background-color: var(--tangerine);
+  color: var(--ink);
+}
+
+.btn--secondary {
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+.btn--secondary:hover {
+  background-color: var(--sun);
+}
+
+.btn--secondary.is-copied {
+  background-color: var(--emerald);
+  color: var(--ink);
+}
+
+/* --------------------------------------------------------------------------
+   Skeleton editorial (sin spinners genéricos ni blur)
+   -------------------------------------------------------------------------- */
+.card--skeleton {
+  opacity: 1;
+  animation: skeletonPulse 1.3s steps(3, end) infinite;
+}
+
+.card--skeleton:hover {
+  transform: none;
+  box-shadow: var(--shadow-card);
+}
+
+.skeleton-cover {
+  inline-size: 100%;
+  aspect-ratio: 4 / 3;
+  background-color: var(--paper-alt);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(20, 20, 20, 0.05) 0px,
+    rgba(20, 20, 20, 0.05) 8px,
+    transparent 8px,
+    transparent 16px
+  );
+  border-block-end: var(--border-ink);
+}
+
+.skeleton-row {
+  background-color: var(--paper-alt);
+  border: 1px solid rgba(20, 20, 20, 0.25);
+  border-radius: 3px;
+}
+
+.skeleton-row--chips {
+  inline-size: 58%;
+  block-size: 22px;
+}
+
+.skeleton-row--title {
+  inline-size: 76%;
+  block-size: 26px;
+}
+
+.skeleton-row--text {
+  inline-size: 100%;
+  block-size: 16px;
+}
+
+.skeleton-row--text-short {
+  inline-size: 82%;
+  block-size: 16px;
+}
+
+.skeleton-row--actions {
+  inline-size: 100%;
+  block-size: 42px;
+  margin-block-start: 0.4rem;
+}
+
+@keyframes skeletonPulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.62;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Estado vacío cuando no hay coincidencias de búsqueda/filtro
+   -------------------------------------------------------------------------- */
+.empty-state {
+  margin-block: 1rem 3rem;
+  padding: 2.25rem 1.5rem;
+  background-color: var(--surface);
+  border: var(--border-heavy);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+
+.empty-state__stamp {
+  display: inline-block;
+  margin: 0 0 0.75rem;
+  padding: 0.25rem 0.6rem;
+  background-color: var(--sun);
+  border: var(--border-ink);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.empty-state__title {
+  margin: 0 0 0.45rem;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.empty-state__text {
+  margin: 0 auto 1.25rem;
+  max-inline-size: 46ch;
+  color: var(--ink-muted);
+}
+
+/* --------------------------------------------------------------------------
+   Footer / Colofón editorial
+   -------------------------------------------------------------------------- */
+.colophon {
+  margin-block-start: 1.5rem;
+  padding-block-start: 1.75rem;
+  /* Espacio extra en móvil para que el botón flotante inferior no tape el correo */
+  padding-block-end: 5.5rem;
+  border-block-start: var(--border-heavy);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+@media (min-width: 768px) {
+  .colophon {
+    padding-block-end: 2rem;
+  }
+}
+
+.colophon__badge {
+  align-self: flex-start;
+  padding: 0.25rem 0.65rem;
+  background-color: var(--ink);
+  color: var(--paper);
+  border: var(--border-ink);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.colophon__text {
+  margin: 0;
+  max-inline-size: 76ch;
+  color: var(--ink-muted);
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.colophon__mail {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--tangerine);
+  text-underline-offset: 3px;
+}
+
+.colophon__mail:hover {
+  background-color: var(--sun);
+}
+
+/* --------------------------------------------------------------------------
+   Accesibilidad: respetar preferencia de movimiento reducido
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .card--skeleton {
+    animation: none;
+    opacity: 1;
+  }
+
+  .card:hover,
+  .fab-cta:hover,
+  .filter-pill:hover,
+  .btn:hover {
+    transform: none;
+  }
+}

@@ -1,0 +1,903 @@
+(function (root) {
+  'use strict';
+
+  const CSV_URL =
+    'https://docs.google.com/spreadsheets/d/e/2PACX-1vQV92lqmipVpdipUX6BD6TDGM7Tzseeb4IIE5oLVRAPlrBd2PijE_A9FMX8nR1MIp1nYnaeyHOLgA1k/pub?gid=490119089&single=true&output=csv';
+  const FORM_URL = 'https://forms.gle/NtkVRGHhhLXMQtRU7';
+
+  const COVER_THEMES = ['sun', 'tangerine', 'emerald', 'electric'];
+
+  const CATEGORIES = [
+    {
+      key: 'graduados',
+      label: '🎓 Primeros Graduados',
+      badgeClass: 'tag-badge--graduados',
+      keywords: ['graduad', 'egresad', 'primera camada', '1° camada', '1ra camada', 'diploma', 'titulo']
+    },
+    {
+      key: 'noche',
+      label: '🌙 Noche de las Universidades',
+      badgeClass: 'tag-badge--noche',
+      keywords: ['noche de las universidades', 'noche', 'recorrida', 'pasillo', 'aulas']
+    },
+    {
+      key: 'escenario',
+      label: '🎶 Escenario / Bandas',
+      badgeClass: 'tag-badge--escenario',
+      keywords: ['escenario', 'banda', 'musica', 'recital', 'show', 'vivo', 'sonido']
+    },
+    {
+      key: 'gente',
+      label: '📸 Gente / Backstage',
+      badgeClass: 'tag-badge--gente',
+      keywords: ['gente', 'backstage', 'amig', 'publico', 'retrato', 'companer', 'mates', 'previa']
+    }
+  ];
+
+  // Tarjetas de demostración cuando el archivo está en curaduría (sin filas con Estado = "OK")
+  const DEMO_CARDS = [
+    {
+      id: 'demo-1',
+      timestamp: '',
+      author: '@camila.fotos.unpi',
+      driveUrl: 'https://drive.google.com/',
+      moments: [
+        { key: 'graduados', label: '🎓 Primeros Graduados', badgeClass: 'tag-badge--graduados' },
+        { key: 'gente', label: '📸 Gente / Backstage', badgeClass: 'tag-badge--gente' }
+      ],
+      description:
+        'Abrazos con familias en el patio central, togas improvisadas y los primeros retratos de nuestra primera camada de graduados.',
+      thumbnailUrl: null,
+      isDemo: true
+    },
+    {
+      id: 'demo-2',
+      timestamp: '',
+      author: 'Lucas & Taller Visual',
+      driveUrl: 'https://drive.google.com/',
+      moments: [
+        { key: 'noche', label: '🌙 Noche de las Universidades', badgeClass: 'tag-badge--noche' },
+        { key: 'escenario', label: '🎶 Escenario / Bandas', badgeClass: 'tag-badge--escenario' }
+      ],
+      description:
+        'Recorrida nocturna por los pasillos iluminados, proyecciones en el playón y clips en vertical de las bandas tocando en vivo.',
+      thumbnailUrl: null,
+      isDemo: true
+    },
+    {
+      id: 'demo-3',
+      timestamp: '',
+      author: '@archivo.graduadxs26',
+      driveUrl: 'https://drive.google.com/',
+      moments: [
+        { key: 'noche', label: '🌙 Noche de las Universidades', badgeClass: 'tag-badge--noche' },
+        { key: 'gente', label: '📸 Gente / Backstage', badgeClass: 'tag-badge--gente' }
+      ],
+      description:
+        'Mateadas, carteles pintados a mano y postales espontáneas del backstage antes de subir al escenario principal.',
+      thumbnailUrl: null,
+      isDemo: true
+    }
+  ];
+
+  /**
+   * Normaliza texto removiendo diacríticos, colapsando espacios y pasando a minúsculas.
+   */
+  function normalizeText(value) {
+    return String(value || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  /**
+   * Parser RFC 4180 robusto: maneja BOM, comillas dobles, comillas escapadas ("")
+   * y saltos de línea o comas dentro de celdas entrecomilladas.
+   */
+  function parseCSV(text) {
+    const cleanText = String(text || '').replace(/^\uFEFF/, '');
+    const rows = [];
+    let currentRow = [];
+    let currentField = '';
+    let inQuotes = false;
+
+    for (let i = 0; i < cleanText.length; i += 1) {
+      const ch = cleanText[i];
+      const next = cleanText[i + 1];
+
+      if (inQuotes) {
+        if (ch === '"' && next === '"') {
+          currentField += '"';
+          i += 1;
+        } else if (ch === '"') {
+          inQuotes = false;
+        } else {
+          currentField += ch;
+        }
+      } else if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ',') {
+        currentRow.push(currentField);
+        currentField = '';
+      } else if (ch === '\r' && next === '\n') {
+        currentRow.push(currentField);
+        rows.push(currentRow);
+        currentRow = [];
+        currentField = '';
+        i += 1;
+      } else if (ch === '\n' || ch === '\r') {
+        currentRow.push(currentField);
+        rows.push(currentRow);
+        currentRow = [];
+        currentField = '';
+      } else {
+        currentField += ch;
+      }
+    }
+
+    if (currentField.length > 0 || currentRow.length > 0) {
+      currentRow.push(currentField);
+      rows.push(currentRow);
+    }
+
+    // Descartar filas completamente vacías al final o intermedias
+    return rows.filter((row) => row.some((cell) => String(cell).trim() !== ''));
+  }
+
+  /**
+   * Mapea encabezados del Sheet tolerando variaciones y saltos de línea.
+   * Excluye explícitamente correo electrónico y buzón privado de moderación.
+   */
+  function mapColumns(headers) {
+    const normalizedHeaders = headers.map((h) => normalizeText(h));
+    const map = {
+      timestamp: -1,
+      author: -1,
+      driveUrl: -1,
+      moments: -1,
+      description: -1,
+      coverUrl: -1,
+      status: -1
+    };
+
+    const isPrivateOrEmail = (norm) =>
+      norm.includes('correo') ||
+      norm.includes('email') ||
+      norm.includes('e-mail') ||
+      norm.includes('buzon') ||
+      norm.includes('no se publica') ||
+      norm.includes('moderacion') ||
+      norm.includes('privad');
+
+    normalizedHeaders.forEach((norm, idx) => {
+      if (isPrivateOrEmail(norm)) {
+        return;
+      }
+
+      if (
+        map.timestamp === -1 &&
+        (norm.includes('marca temporal') || norm.includes('timestamp') || norm === 'fecha')
+      ) {
+        map.timestamp = idx;
+        return;
+      }
+
+      if (
+        map.status === -1 &&
+        (norm === 'estado' || norm.includes('estado') || norm === 'status' || norm.includes('aprobado'))
+      ) {
+        map.status = idx;
+        return;
+      }
+
+      if (
+        map.author === -1 &&
+        (norm.includes('nombre') ||
+          norm.includes('apodo') ||
+          norm.includes('instagram') ||
+          norm.includes('credito') ||
+          norm.includes('autor'))
+      ) {
+        map.author = idx;
+        return;
+      }
+
+      if (
+        map.coverUrl === -1 &&
+        (norm.includes('foto') ||
+          norm.includes('portada') ||
+          norm.includes('vista previa') ||
+          norm.includes('destacada') ||
+          norm.includes('imagen'))
+      ) {
+        map.coverUrl = idx;
+        return;
+      }
+
+      if (
+        map.driveUrl === -1 &&
+        (norm.includes('carpeta') || norm.includes('google drive') || norm.includes('drive'))
+      ) {
+        map.driveUrl = idx;
+        return;
+      }
+
+      if (
+        map.moments === -1 &&
+        (norm.includes('momento') || norm.includes('etiqueta') || norm.includes('categoria'))
+      ) {
+        map.moments = idx;
+        return;
+      }
+
+      if (
+        map.description === -1 &&
+        (norm.includes('descripcion') ||
+          norm.includes('describi') ||
+          norm.includes('registraste') ||
+          norm.includes('resena') ||
+          norm.includes('detalle'))
+      ) {
+        map.description = idx;
+      }
+    });
+
+    // Respaldo posicional seguro sólo si no se reconoció ningún encabezado clave,
+    // excluyendo siempre correo, buzón privado e índices ya asignados.
+    const hasRecognizedHeaders =
+      map.author !== -1 || map.driveUrl !== -1 || map.moments !== -1 || map.status !== -1;
+
+    if (!hasRecognizedHeaders) {
+      const used = new Set(Object.values(map).filter((idx) => idx !== -1));
+      const safeCandidates = normalizedHeaders
+        .map((norm, idx) => ({ norm, idx }))
+        .filter(({ norm, idx }) => !isPrivateOrEmail(norm) && !used.has(idx))
+        .map(({ idx }) => idx);
+
+      const assignNext = (current) => (current !== -1 ? current : safeCandidates.shift() ?? -1);
+      map.timestamp = assignNext(map.timestamp);
+      map.author = assignNext(map.author);
+      map.driveUrl = assignNext(map.driveUrl);
+      map.moments = assignNext(map.moments);
+      map.description = assignNext(map.description);
+      map.coverUrl = assignNext(map.coverUrl);
+    }
+
+    return map;
+  }
+
+  /**
+   * Valida que una URL sea únicamente http: o https: para evitar esquemas inseguros.
+   */
+  function sanitizeHttpUrl(raw) {
+    const trimmed = String(raw || '').trim();
+    if (!trimmed) return null;
+
+    let candidate = trimmed;
+    if (!/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(candidate)) {
+      if (/^(?:www\.)?(?:drive|docs)\.google\.com\//i.test(candidate) || /^[a-z0-9.-]+\.[a-z]{2,}\//i.test(candidate)) {
+        candidate = 'https://' + candidate;
+      } else {
+        return null;
+      }
+    }
+
+    try {
+      const parsed = new URL(candidate);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return parsed.toString();
+      }
+    } catch (_err) {
+      return null;
+    }
+
+    return null;
+  }
+
+  /**
+   * Extrae FILE_ID de enlaces de archivo de Google Drive (/file/d/ID, id=ID, open?id=ID)
+   * y lo convierte a URL de miniatura. Rechaza enlaces de carpetas (/folders/).
+   */
+  function extractDriveFileId(rawUrl) {
+    const safeUrl = sanitizeHttpUrl(rawUrl);
+    if (!safeUrl) return null;
+
+    try {
+      const parsed = new URL(safeUrl);
+      if (!/(^|\.)drive\.google\.com$/i.test(parsed.hostname)) {
+        return null;
+      }
+
+      if (/\/folders\//i.test(parsed.pathname)) {
+        return null;
+      }
+
+      const fileMatch = parsed.pathname.match(/\/file\/d\/([a-zA-Z0-9_-]{10,})/);
+      if (fileMatch) return fileMatch[1];
+
+      const genericPathMatch = parsed.pathname.match(/\/d\/([a-zA-Z0-9_-]{10,})/);
+      if (genericPathMatch) return genericPathMatch[1];
+
+      const idParam = parsed.searchParams.get('id');
+      if (idParam && /^[a-zA-Z0-9_-]{10,}$/.test(idParam)) {
+        return idParam;
+      }
+    } catch (_err) {
+      return null;
+    }
+
+    return null;
+  }
+
+  function getDriveThumbnailUrl(rawUrl) {
+    const fileId = extractDriveFileId(rawUrl);
+    return fileId ? 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(fileId) + '&sz=w800' : null;
+  }
+
+  /**
+   * Clasifica etiquetas separadas por coma en las 4 categorías oficiales del archivo.
+   */
+  function parseMoments(rawMoments) {
+    const text = String(rawMoments || '').trim();
+    if (!text) return [];
+
+    const parts = text
+      .split(',')
+      .map((part) => part.trim())
+      .filter(Boolean);
+
+    const seenKeys = new Set();
+    const badges = [];
+
+    parts.forEach((part) => {
+      const norm = normalizeText(part);
+      const matched = CATEGORIES.find((cat) => cat.keywords.some((kw) => norm.includes(kw)));
+
+      if (matched) {
+        if (!seenKeys.has(matched.key)) {
+          seenKeys.add(matched.key);
+          badges.push({
+            key: matched.key,
+            label: matched.label,
+            badgeClass: matched.badgeClass
+          });
+        }
+      } else {
+        badges.push({
+          key: 'other-' + norm,
+          label: part,
+          badgeClass: 'tag-badge--default'
+        });
+      }
+    });
+
+    return badges;
+  }
+
+  /**
+   * Procesa el CSV completo: filtra filas con Estado === "OK" (case-insensitive)
+   * y determina si corresponde mostrar el modo curaduría con tarjetas de muestra.
+   */
+  function buildArchiveFromCsv(csvText) {
+    const rows = parseCSV(csvText);
+    if (rows.length === 0) {
+      return { isCurationMode: true, items: DEMO_CARDS.slice() };
+    }
+
+    const headers = rows[0];
+    const colMap = mapColumns(headers);
+    const dataRows = rows.slice(1);
+
+    if (colMap.status === -1 || dataRows.length === 0) {
+      return { isCurationMode: true, items: DEMO_CARDS.slice() };
+    }
+
+    const approvedItems = [];
+
+    dataRows.forEach((row, idx) => {
+      const statusRaw = colMap.status >= 0 ? String(row[colMap.status] || '').trim().toUpperCase() : '';
+      if (statusRaw !== 'OK') return;
+
+      const driveUrl = sanitizeHttpUrl(colMap.driveUrl >= 0 ? row[colMap.driveUrl] : '');
+      if (!driveUrl) return;
+
+      const authorRaw = colMap.author >= 0 ? String(row[colMap.author] || '').trim() : '';
+      const author = authorRaw || 'Estudiante UNPi';
+      const description = colMap.description >= 0 ? String(row[colMap.description] || '').trim() : '';
+      const moments = parseMoments(colMap.moments >= 0 ? row[colMap.moments] : '');
+      const coverRaw = colMap.coverUrl >= 0 ? row[colMap.coverUrl] : '';
+      const thumbnailUrl = getDriveThumbnailUrl(coverRaw);
+
+      approvedItems.push({
+        id: 'row-' + (idx + 1),
+        timestamp: colMap.timestamp >= 0 ? String(row[colMap.timestamp] || '').trim() : '',
+        author,
+        driveUrl,
+        moments,
+        description:
+          description ||
+          'Carpeta compartida por la comunidad UNPi para preservar los recuerdos de la jornada.',
+        thumbnailUrl,
+        isDemo: false
+      });
+    });
+
+    if (approvedItems.length === 0) {
+      return { isCurationMode: true, items: DEMO_CARDS.slice() };
+    }
+
+    return { isCurationMode: false, items: approvedItems };
+  }
+
+  /**
+   * Copia texto al portapapeles con fallback para contextos file:// o navegadores antiguos.
+   */
+  async function copyTextToClipboard(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (_err) {
+        // Fallback debajo
+      }
+    }
+
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.insetBlockStart = '-9999px';
+    document.body.appendChild(textarea);
+    textarea.select();
+
+    let copied = false;
+    try {
+      copied = document.execCommand('copy');
+    } catch (_err) {
+      copied = false;
+    }
+
+    document.body.removeChild(textarea);
+    return copied;
+  }
+
+  /**
+   * Crea el SVG geométrico decorativo para las portadas editoriales del Plan B.
+   */
+  function createOrnamentSvg() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 120 120');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.classList.add('cover-graphic__ornament');
+
+    const circleOuter = document.createElementNS(ns, 'circle');
+    circleOuter.setAttribute('cx', '60');
+    circleOuter.setAttribute('cy', '60');
+    circleOuter.setAttribute('r', '46');
+    circleOuter.setAttribute('fill', 'none');
+    circleOuter.setAttribute('stroke', 'currentColor');
+    circleOuter.setAttribute('stroke-width', '5');
+    circleOuter.setAttribute('stroke-dasharray', '10 6');
+
+    const circleInner = document.createElementNS(ns, 'circle');
+    circleInner.setAttribute('cx', '60');
+    circleInner.setAttribute('cy', '60');
+    circleInner.setAttribute('r', '24');
+    circleInner.setAttribute('fill', 'none');
+    circleInner.setAttribute('stroke', 'currentColor');
+    circleInner.setAttribute('stroke-width', '4');
+
+    const crossH = document.createElementNS(ns, 'line');
+    crossH.setAttribute('x1', '10');
+    crossH.setAttribute('y1', '60');
+    crossH.setAttribute('x2', '110');
+    crossH.setAttribute('y2', '60');
+    crossH.setAttribute('stroke', 'currentColor');
+    crossH.setAttribute('stroke-width', '3');
+
+    svg.append(circleOuter, circleInner, crossH);
+    return svg;
+  }
+
+  /**
+   * Construye la portada gráfica tipográfica (Plan B) usando DOM seguro.
+   */
+  function buildGraphicCover(item, index) {
+    const theme = COVER_THEMES[index % COVER_THEMES.length];
+    const wrapper = document.createElement('div');
+    wrapper.className = 'cover-graphic cover-graphic--' + theme;
+
+    const topRow = document.createElement('div');
+    topRow.className = 'cover-graphic__top';
+
+    const indexTag = document.createElement('span');
+    indexTag.className = 'cover-graphic__index';
+    const paddedIndex = String(index + 1).padStart(2, '0');
+    indexTag.textContent = 'REGISTRO N° ' + paddedIndex;
+    topRow.appendChild(indexTag);
+
+    const bigAuthor = document.createElement('div');
+    bigAuthor.className = 'cover-graphic__author';
+    bigAuthor.textContent = item.author;
+
+    const stamp = document.createElement('div');
+    stamp.className = 'cover-graphic__stamp';
+    stamp.textContent = 'CARPETA DRIVE • REGISTRO VERIFICADO';
+
+    wrapper.append(createOrnamentSvg(), topRow, bigAuthor, stamp);
+    return wrapper;
+  }
+
+  /**
+   * Construye una tarjeta completa del archivo (100% libre de innerHTML con datos del usuario).
+   */
+  function createCardElement(item, index) {
+    const article = document.createElement('article');
+    article.className = 'card';
+    article.style.setProperty('--stagger', String(Math.min(index, 12)));
+
+    if (item.isDemo) {
+      const demoBadge = document.createElement('span');
+      demoBadge.className = 'demo-badge';
+      demoBadge.textContent = '[MUESTRA]';
+      article.appendChild(demoBadge);
+    }
+
+    // Portada: Plan A (foto real Drive) con fallback automático al Plan B
+    const coverBox = document.createElement('div');
+    coverBox.className = 'card__cover';
+
+    if (item.thumbnailUrl) {
+      const img = document.createElement('img');
+      img.className = 'card__photo';
+      img.src = item.thumbnailUrl;
+      img.alt = 'Foto destacada de la carpeta compartida por ' + item.author;
+      img.setAttribute('referrerpolicy', 'no-referrer');
+      img.decoding = 'async';
+
+      if (index < 2) {
+        img.setAttribute('fetchpriority', 'high');
+      } else {
+        img.loading = 'lazy';
+      }
+
+      const fallbackToGraphic = () => {
+        if (!coverBox.isConnected) {
+          coverBox.replaceChildren(buildGraphicCover(item, index));
+          return;
+        }
+        coverBox.replaceChildren(buildGraphicCover(item, index));
+      };
+
+      img.addEventListener('error', fallbackToGraphic, { once: true });
+      img.addEventListener(
+        'load',
+        () => {
+          if (img.naturalWidth > 0 && img.naturalWidth < 2) {
+            fallbackToGraphic();
+          }
+        },
+        { once: true }
+      );
+
+      coverBox.appendChild(img);
+    } else {
+      coverBox.appendChild(buildGraphicCover(item, index));
+    }
+
+    // Cuerpo textual
+    const body = document.createElement('div');
+    body.className = 'card__body';
+
+    if (item.moments.length > 0) {
+      const tagsRow = document.createElement('div');
+      tagsRow.className = 'card__tags';
+      item.moments.forEach((moment) => {
+        const badge = document.createElement('span');
+        badge.className = 'tag-badge ' + moment.badgeClass;
+        badge.textContent = moment.label;
+        tagsRow.appendChild(badge);
+      });
+      body.appendChild(tagsRow);
+    }
+
+    const authorHeading = document.createElement('h2');
+    authorHeading.className = 'card__author';
+    authorHeading.textContent = item.author;
+
+    const descParagraph = document.createElement('p');
+    descParagraph.className = 'card__desc';
+    descParagraph.textContent = item.description;
+
+    // Acciones inferiores
+    const actionsRow = document.createElement('div');
+    actionsRow.className = 'card__actions';
+
+    const openLink = document.createElement('a');
+    openLink.className = 'btn btn--primary';
+    openLink.href = item.driveUrl;
+    openLink.target = '_blank';
+    openLink.rel = 'noopener noreferrer';
+    openLink.textContent = 'Abrir en Drive ↗';
+    openLink.setAttribute('aria-label', 'Abrir carpeta de ' + item.author + ' en Google Drive');
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'btn btn--secondary';
+    copyBtn.textContent = 'Copiar link';
+    copyBtn.setAttribute('aria-label', 'Copiar enlace de la carpeta de ' + item.author);
+
+    let resetTimer = null;
+    copyBtn.addEventListener('click', async () => {
+      const ok = await copyTextToClipboard(item.driveUrl);
+      if (resetTimer) {
+        clearTimeout(resetTimer);
+      }
+
+      if (ok) {
+        copyBtn.classList.add('is-copied');
+        copyBtn.textContent = '¡Copiado! ✓';
+      } else {
+        copyBtn.textContent = 'No se pudo copiar';
+      }
+
+      resetTimer = setTimeout(() => {
+        copyBtn.classList.remove('is-copied');
+        copyBtn.textContent = 'Copiar link';
+        resetTimer = null;
+      }, 2200);
+    });
+
+    actionsRow.append(openLink, copyBtn);
+    body.append(authorHeading, descParagraph, actionsRow);
+    article.append(coverBox, body);
+
+    return article;
+  }
+
+  /**
+   * Inicialización de la aplicación en el navegador.
+   */
+  function initBrowserApp() {
+    if (typeof document === 'undefined') return;
+
+    const state = {
+      allItems: [],
+      activeFilter: 'all',
+      searchQuery: '',
+      isCurationMode: false,
+      hasError: false
+    };
+
+    const gridEl = document.getElementById('cards-grid');
+    const countEl = document.getElementById('archive-count');
+    const bannerEl = document.getElementById('status-banner');
+    const emptyStateEl = document.getElementById('empty-state');
+    const searchInputEl = document.getElementById('search-input');
+    const searchClearEl = document.getElementById('search-clear');
+    const resetFiltersBtn = document.getElementById('reset-filters-btn');
+    const filterButtons = Array.from(document.querySelectorAll('.filter-pill'));
+
+    function renderBanner() {
+      bannerEl.className = 'status-banner';
+      bannerEl.replaceChildren();
+
+      if (state.hasError) {
+        bannerEl.classList.add('status-banner--error');
+        const content = document.createElement('div');
+        content.className = 'status-banner__content';
+
+        const tag = document.createElement('span');
+        tag.className = 'status-banner__tag';
+        tag.textContent = 'SIN CONEXIÓN AL SHEET';
+
+        const title = document.createElement('p');
+        title.className = 'status-banner__title';
+        title.textContent = 'No pudimos actualizar las carpetas en vivo';
+
+        const text = document.createElement('p');
+        text.className = 'status-banner__text';
+        text.textContent =
+          'Mostramos tarjetas de referencia mientras tanto. Podés reintentar la conexión ahora mismo.';
+
+        content.append(tag, title, text);
+
+        const retryBtn = document.createElement('button');
+        retryBtn.type = 'button';
+        retryBtn.className = 'btn btn--primary status-banner__action';
+        retryBtn.textContent = 'Reintentar carga';
+        retryBtn.addEventListener('click', () => {
+          loadArchive();
+        });
+
+        bannerEl.append(content, retryBtn);
+        bannerEl.hidden = false;
+        return;
+      }
+
+      if (state.isCurationMode) {
+        const content = document.createElement('div');
+        content.className = 'status-banner__content';
+
+        const tag = document.createElement('span');
+        tag.className = 'status-banner__tag';
+        tag.textContent = 'MODO VISTA PREVIA';
+
+        const title = document.createElement('p');
+        title.className = 'status-banner__title';
+        title.textContent = 'Archivo en curaduría';
+
+        const text = document.createElement('p');
+        text.className = 'status-banner__text';
+        text.textContent =
+          'Estamos revisando y ordenando los primeros envíos de la comunidad. Mientras tanto, explorá estas 3 carpetas de muestra o sumá la tuya.';
+
+        content.append(tag, title, text);
+
+        const ctaLink = document.createElement('a');
+        ctaLink.className = 'btn btn--primary status-banner__action';
+        ctaLink.href = FORM_URL;
+        ctaLink.target = '_blank';
+        ctaLink.rel = 'noopener noreferrer';
+        ctaLink.textContent = '+ Enviar mi carpeta';
+
+        bannerEl.append(content, ctaLink);
+        bannerEl.hidden = false;
+        return;
+      }
+
+      bannerEl.hidden = true;
+    }
+
+    function getFilteredItems() {
+      const normalizedQuery = normalizeText(state.searchQuery);
+
+      return state.allItems.filter((item) => {
+        const matchesFilter =
+          state.activeFilter === 'all' ||
+          item.moments.some((moment) => moment.key === state.activeFilter);
+
+        if (!matchesFilter) return false;
+        if (!normalizedQuery) return true;
+
+        const searchable = normalizeText(
+          [item.author, item.description, item.moments.map((m) => m.label).join(' ')].join(' ')
+        );
+        return searchable.includes(normalizedQuery);
+      });
+    }
+
+    function renderGrid() {
+      const filtered = getFilteredItems();
+      const noun = filtered.length === 1 ? 'CARPETA' : 'CARPETAS';
+      countEl.textContent = 'MOSTRANDO ' + filtered.length + ' ' + noun + ' EN EL ARCHIVO';
+
+      if (filtered.length === 0) {
+        gridEl.replaceChildren();
+        gridEl.hidden = true;
+        emptyStateEl.hidden = false;
+        return;
+      }
+
+      emptyStateEl.hidden = true;
+      gridEl.hidden = false;
+
+      const fragment = document.createDocumentFragment();
+      filtered.forEach((item, index) => {
+        fragment.appendChild(createCardElement(item, index));
+      });
+      gridEl.replaceChildren(fragment);
+    }
+
+    function setFilter(nextFilter) {
+      state.activeFilter = nextFilter;
+      filterButtons.forEach((btn) => {
+        const isCurrent = btn.dataset.filter === nextFilter;
+        btn.setAttribute('aria-pressed', isCurrent ? 'true' : 'false');
+      });
+      renderGrid();
+    }
+
+    function resetFilters() {
+      state.searchQuery = '';
+      searchInputEl.value = '';
+      searchClearEl.hidden = true;
+      setFilter('all');
+    }
+
+    async function loadArchive() {
+      state.hasError = false;
+      countEl.textContent = 'CONECTANDO CON EL ARCHIVO...';
+
+      try {
+        const response = await fetch(CSV_URL, { cache: 'no-store' });
+        if (!response.ok) {
+          throw new Error('HTTP ' + response.status);
+        }
+
+        const csvText = await response.text();
+        const archive = buildArchiveFromCsv(csvText);
+        state.allItems = archive.items;
+        state.isCurationMode = archive.isCurationMode;
+      } catch (_error) {
+        state.hasError = true;
+        state.isCurationMode = true;
+        state.allItems = DEMO_CARDS.slice();
+      }
+
+      renderBanner();
+      renderGrid();
+    }
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setFilter(btn.dataset.filter || 'all');
+      });
+    });
+
+    searchInputEl.addEventListener('input', () => {
+      state.searchQuery = searchInputEl.value;
+      searchClearEl.hidden = state.searchQuery.length === 0;
+      renderGrid();
+    });
+
+    searchClearEl.addEventListener('click', () => {
+      state.searchQuery = '';
+      searchInputEl.value = '';
+      searchClearEl.hidden = true;
+      searchInputEl.focus();
+      renderGrid();
+    });
+
+    resetFiltersBtn.addEventListener('click', resetFilters);
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === '/' && document.activeElement !== searchInputEl) {
+        const tagName = document.activeElement ? document.activeElement.tagName : '';
+        if (tagName !== 'INPUT' && tagName !== 'TEXTAREA') {
+          event.preventDefault();
+          searchInputEl.focus();
+        }
+      } else if (event.key === 'Escape' && document.activeElement === searchInputEl && searchInputEl.value) {
+        searchInputEl.value = '';
+        state.searchQuery = '';
+        searchClearEl.hidden = true;
+        renderGrid();
+      }
+    });
+
+    loadArchive();
+  }
+
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initBrowserApp);
+    } else {
+      initBrowserApp();
+    }
+  }
+
+  // Exportar helpers puros para verificación en Node sin afectar el uso en navegador
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = {
+      normalizeText,
+      parseCSV,
+      mapColumns,
+      sanitizeHttpUrl,
+      extractDriveFileId,
+      getDriveThumbnailUrl,
+      parseMoments,
+      buildArchiveFromCsv
+    };
+  } else {
+    root.ArchivoVivoUNPi = {
+      parseCSV,
+      mapColumns,
+      extractDriveFileId,
+      buildArchiveFromCsv
+    };
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

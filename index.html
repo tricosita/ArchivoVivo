@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Archivo Vivo UNPi — Memoria Colectiva • Noche de las Universidades 2026</title>
+  <meta name="description" content="Directorio comunitario y vidriera visual donde estudiantes de la Universidad Nacional de Pilar comparten carpetas de Google Drive con fotos y videos de la Noche de las Universidades y la 1° camada de graduados.">
+  <meta property="og:title" content="Archivo Vivo UNPi — Memoria Colectiva">
+  <meta property="og:description" content="Explorá y compartí fotos y videos de la Noche de las Universidades 2026 y la 1° Camada de Graduados de la UNPi.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#FAF7F2">
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='6' fill='%23FF5A1F' stroke='%23141414' stroke-width='4'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='34' fill='%23141414'%3EU%3C/text%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Saltar al archivo de carpetas</a>
+
+  <!-- Botón fijo siempre accesible: arriba a la derecha en desktop, flotante abajo en móvil -->
+  <a
+    class="fab-cta"
+    href="https://forms.gle/NtkVRGHhhLXMQtRU7"
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label="Sumar mi carpeta de Google Drive mediante el formulario"
+  >
+    <span class="fab-cta__plus" aria-hidden="true">+</span>
+    <span>Sumar mi carpeta</span>
+  </a>
+
+  <div class="page-shell">
+    <!-- Cinta superior estilo edición impresa / fanzine -->
+    <div class="issue-bar" role="region" aria-label="Información de la edición">
+      <div class="issue-bar__left">
+        <span class="issue-bar__tag">N° 01 // UNIVERSIDAD NACIONAL DE PILAR</span>
+      </div>
+      <div class="issue-bar__right">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span>ARCHIVO COMUNITARIO ABIERTO</span>
+      </div>
+    </div>
+
+    <!-- Header editorial -->
+    <header class="masthead">
+      <div class="masthead__stickers" aria-hidden="true">
+        <span class="sticker sticker--sun">★ 2026 • HISTÓRICO</span>
+        <span class="sticker sticker--emerald">EDICIÓN COLECTIVA • PILAR</span>
+      </div>
+
+      <h1 class="masthead__title">
+        ARCHIVO VIVO <span class="masthead__unpi">UNPi</span>
+      </h1>
+
+      <p class="masthead__subtitle">
+        Memoria Colectiva • Noche de las Universidades 2026 &amp; 1° Camada de Graduados
+      </p>
+
+      <p class="masthead__lead">
+        Una vidriera abierta hecha entre estudiantes para guardar lo que vivimos:
+        abrazos, recitales, aulas encendidas y la emoción de nuestra primera cohorte de egresadxs.
+      </p>
+    </header>
+
+    <!-- Barra de exploración y filtros instantáneos -->
+    <section class="controls" aria-label="Explorar el archivo">
+      <div class="controls__top">
+        <p id="archive-count" class="archive-count" aria-live="polite">
+          CONECTANDO CON EL ARCHIVO...
+        </p>
+
+        <div class="search-wrap">
+          <label class="visually-hidden" for="search-input">
+            Buscar por nombre, usuario o descripción
+          </label>
+          <svg class="search-wrap__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+          </svg>
+          <input
+            id="search-input"
+            class="search-input"
+            type="search"
+            placeholder="Buscar por autor, @usuario o momento..."
+            autocomplete="off"
+            spellcheck="false"
+          >
+          <button
+            id="search-clear"
+            class="search-clear"
+            type="button"
+            aria-label="Limpiar búsqueda"
+            hidden
+          >
+            ×
+          </button>
+        </div>
+      </div>
+
+      <div class="filter-bar" role="group" aria-label="Filtrar por momentos">
+        <button type="button" class="filter-pill" data-filter="all" aria-pressed="true">
+          Todos
+        </button>
+        <button type="button" class="filter-pill" data-filter="graduados" aria-pressed="false">
+          🎓 Primeros Graduados
+        </button>
+        <button type="button" class="filter-pill" data-filter="noche" aria-pressed="false">
+          🌙 Noche de las Universidades
+        </button>
+        <button type="button" class="filter-pill" data-filter="escenario" aria-pressed="false">
+          🎶 Escenario / Bandas
+        </button>
+        <button type="button" class="filter-pill" data-filter="gente" aria-pressed="false">
+          📸 Gente / Backstage
+        </button>
+      </div>
+    </section>
+
+    <!-- Contenido principal -->
+    <main id="main-content">
+      <div id="status-banner" class="status-banner" role="status" hidden></div>
+
+      <section id="cards-grid" class="cards-grid" aria-label="Carpetas compartidas en el archivo">
+        <!-- Skeleton editorial inicial para evitar parpadeos mientras carga el CSV -->
+        <article class="card card--skeleton" aria-hidden="true">
+          <div class="skeleton-cover"></div>
+          <div class="card__body">
+            <div class="skeleton-row skeleton-row--chips"></div>
+            <div class="skeleton-row skeleton-row--title"></div>
+            <div class="skeleton-row skeleton-row--text"></div>
+            <div class="skeleton-row skeleton-row--text-short"></div>
+            <div class="skeleton-row skeleton-row--actions"></div>
+          </div>
+        </article>
+        <article class="card card--skeleton" aria-hidden="true">
+          <div class="skeleton-cover"></div>
+          <div class="card__body">
+            <div class="skeleton-row skeleton-row--chips"></div>
+            <div class="skeleton-row skeleton-row--title"></div>
+            <div class="skeleton-row skeleton-row--text"></div>
+            <div class="skeleton-row skeleton-row--text-short"></div>
+            <div class="skeleton-row skeleton-row--actions"></div>
+          </div>
+        </article>
+        <article class="card card--skeleton" aria-hidden="true">
+          <div class="skeleton-cover"></div>
+          <div class="card__body">
+            <div class="skeleton-row skeleton-row--chips"></div>
+            <div class="skeleton-row skeleton-row--title"></div>
+            <div class="skeleton-row skeleton-row--text"></div>
+            <div class="skeleton-row skeleton-row--text-short"></div>
+            <div class="skeleton-row skeleton-row--actions"></div>
+          </div>
+        </article>
+      </section>
+
+      <div id="empty-state" class="empty-state" hidden>
+        <p class="empty-state__stamp">0 COINCIDENCIAS</p>
+        <h2 class="empty-state__title">No encontramos carpetas con ese filtro</h2>
+        <p class="empty-state__text">
+          Probá con otra palabra clave o volvé a ver todas las carpetas del archivo.
+        </p>
+        <button id="reset-filters-btn" class="btn btn--primary" type="button">
+          Ver todas las carpetas
+        </button>
+      </div>
+    </main>
+
+    <!-- Colofón editorial / Footer institucional -->
+    <footer class="colophon">
+      <div class="colophon__badge">UNPi • 2026 // ARCHIVO VIVO</div>
+      <p class="colophon__text">
+        Archivo Vivo UNPi es una iniciativa comunitaria y autogestiva creada por Triana para preservar los registros colectivos de la Noche de las Universidades y nuestra primera camada de graduados. Todos los enlaces son moderados para cuidar el espacio. ¿Dudas, consultas o querés dar de baja un enlace? Escribime a
+        <a class="colophon__mail" href="mailto:tricota@gmail.com">tricota@gmail.com</a>.
+      </p>
+    </footer>
+  </div>
+</body>
+</html>
